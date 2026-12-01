@@ -1,0 +1,12 @@
+# Caddy gets and renews the HTTPS certificate automatically for this domain.
+{DOMAIN} {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:4000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	request_body {
+		max_size 30MB
+	}
+}

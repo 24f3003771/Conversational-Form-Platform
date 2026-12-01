@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FormChat Dashboard</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#1a1d29;--muted:#5d6475;--border:#d7dbe6;--accent:#4f46e5;--ok:#067647;--warn:#b54708;--err:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1117;--card:#181b24;--text:#eceef4;--muted:#a3a9b8;--border:#2e3342;--accent:#8b85ff;--ok:#47cd89;--warn:#fdb022;--err:#ff7a6e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--card)}
+header h1{font-size:1.1rem;margin:0;flex:1}main{max-width:1100px;margin:0 auto;padding:20px 16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px}
+button,.btn{font:inherit;font-size:.9rem;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:7px;padding:6px 12px;cursor:pointer;text-decoration:none;display:inline-block}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.danger{color:var(--err)}
+input,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:7px 10px}
+textarea{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:600}.scroll{overflow-x:auto}.muted{color:var(--muted)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{font-size:.75rem;padding:2px 8px;border-radius:99px;border:1px solid currentColor}.published{color:var(--ok)}.draft{color:var(--muted)}.closed{color:var(--warn)}
+.err{color:var(--err)}a{color:var(--accent)}.hidden{display:none}h2{font-size:1.05rem;margin:0 0 12px}
+</style>
+</head>
+<body>
+<header><h1>FormChat</h1><span id="who" class="muted"></span><button id="logout" class="hidden">Sign out</button></header>
+<main>
+  <section id="login" class="card hidden">
+    <h2>Sign in with an API key</h2>
+    <p class="muted">Prototype sign-in. Your dev key is in <code>data/dev-credentials.txt</code>. It is kept in this browser only.</p>
+    <form id="loginForm" class="row"><input id="key" type="password" placeholder="fc_…" aria-label="API key" size="40" required><button class="primary">Sign in</button></form>
+    <p id="loginErr" class="err"></p>
+  </section>
+
+  <section id="list" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Forms</h2>
+        <div class="row"><select id="tpl" aria-label="Template"></select><button id="newForm" class="primary">New form</button></div></div>
+      <div class="scroll"><table><thead><tr><th>Title</th><th>Status</th><th>Responses</th><th>Source</th><th>Updated</th></tr></thead><tbody id="forms"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="detail" class="hidden">
+    <p><a href="#" id="back">← All forms</a></p>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 id="dTitle" style="margin:0"></h2><span id="dStatus" class="pill"></span></div>
+      <p class="row" id="links"></p>
+      <div class="row" id="actions"></div>
+      <p id="dErr" class="err"></p>
+    </div>
+    <div class="card">
+      <h2>Summary</h2><div id="summary" class="muted">Loading…</div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Responses</h2>
+        <div class="row"><input id="search" placeholder="Search answers" aria-label="Search answers"><button id="csv">Download CSV</button></div></div>
+      <div class="scroll"><table id="subs"></table></div>
+      <p class="row"><button id="more" class="hidden">Load more</button></p>
+    </div>
+    <div class="card">
+      <h2>Edit form schema</h2>
+      <p class="muted">Each save creates a new version; older responses keep their answers.</p>
+      <textarea id="schema" rows="18" aria-label="Form schema JSON"></textarea>
+      <p class="row"><button id="save" class="primary">Save new version</button><span id="saveMsg" class="muted"></span></p>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
+let KEY = null; try { KEY = localStorage.getItem('fc_key'); } catch {}
+let current = null, cursor = null;
+
+async function api(path, opts = {}) {
+  const r = await fetch('/api/v1' + path, { ...opts, headers: { authorization: 'Bearer ' + KEY, 'content-type': 'application/json', ...(opts.headers || {}) } });
+  if (r.status === 401) { signOut(); throw new Error('Signed out'); }
+  if (opts.raw) { if (!r.ok) throw new Error((await r.json()).message); return r; }
+  const j = await r.json();
+  if (!r.ok) { const d = Array.isArray(j.details) ? ' ' + j.details.map(x => `${x.path}: ${x.message}`).join('; ') : ''; throw new Error(j.message + d); }
+  return j;
+}
+function show(id) { for (const s of ['login', 'list', 'detail']) $(s).classList.toggle('hidden', s !== id); $('logout').classList.toggle('hidden', id === 'login'); }
+function signOut() { KEY = null; try { localStorage.removeItem('fc_key'); } catch {} show('login'); }
+const fmt = s => s ? new Date(s).toLocaleString() : '';
+const pill = s => el('span', { className: 'pill ' + s, textContent: s });
+
+$('loginForm').onsubmit = async e => {
+  e.preventDefault(); KEY = $('key').value.trim();
+  try { await api('/forms'); try { localStorage.setItem('fc_key', KEY); } catch {} loadList(); } catch (err) { $('loginErr').textContent = err.message; }
+};
+$('logout').onclick = signOut;
+$('back').onclick = e => { e.preventDefault(); location.hash = ''; };
+window.onhashchange = route;
+
+async function route() {
+  if (!KEY) return show('login');
+  const m = location.hash.match(/^#form\/(.+)$/);
+  return m ? loadDetail(m[1]) : loadList();
+}
+
+async function loadList() {
+  show('list');
+  const [{ items }, tpls] = await Promise.all([api('/forms'), api('/templates')]);
+  $('tpl').replaceChildren(el('option', { value: '', textContent: 'Blank form' }), ...tpls.items.map(t => el('option', { value: t.id, textContent: t.name })));
+  $('forms').replaceChildren(...(items.length ? items.map(f => el('tr', {},
+    el('td', {}, el('a', { href: '#form/' + f.id, textContent: f.title })), el('td', {}, pill(f.status)),
+    el('td', { textContent: f.response_count }), el('td', { textContent: f.source }), el('td', { textContent: fmt(f.updated_at) })))
+    : [el('tr', {}, el('td', { colSpan: 5, className: 'muted', textContent: 'No forms yet. Create one here or ask Claude/ChatGPT.' }))]));
+}
+
+$('newForm').onclick = async () => {
+  const template = $('tpl').value;
+  const body = template ? { template } : { title: 'Untitled form', fields: [{ id: 'name', type: 'short_text', label: 'Name', required: true }] };
+  const f = await api('/forms', { method: 'POST', body: JSON.stringify(body) });
+  location.hash = 'form/' + f.id;
+};
+
+async function loadDetail(id) {
+  show('detail'); $('dErr').textContent = ''; $('saveMsg').textContent = '';
+  current = await api('/forms/' + id);
+  $('dTitle').textContent = current.title;
+  $('dStatus').className = 'pill ' + current.status; $('dStatus').textContent = current.status + ' · v' + current.version;
+  $('links').replaceChildren(
+    current.public_url ? el('a', { href: current.public_url, target: '_blank', rel: 'noopener', textContent: 'Public link' }) : null,
+    el('a', { href: current.preview_url, target: '_blank', rel: 'noopener', textContent: 'Preview' }),
+    current.public_url ? el('button', { textContent: 'Copy embed code', onclick: () => navigator.clipboard.writeText(`<iframe src="${current.public_url}" width="100%" height="800" style="border:0" title="${current.title.replace(/"/g, '&quot;')}"></iframe>`) }) : null);
+  const act = (label, path, method = 'POST', cls = '') => el('button', { className: cls, textContent: label, onclick: async () => {
+    if (method === 'DELETE' && !confirm('Archive this form? It will stop accepting responses.')) return;
+    try { await api(path, { method }); method === 'DELETE' ? (location.hash = '') : loadDetail(id); } catch (e) { $('dErr').textContent = e.message; } } });
+  $('actions').replaceChildren(...[
+    current.status !== 'published' ? act('Publish', `/forms/${id}/publish`, 'POST', 'primary') : null,
+    current.status === 'published' ? act('Close', `/forms/${id}/close`) : null,
+    act('Archive', `/forms/${id}`, 'DELETE', 'danger')].filter(Boolean));
+  $('schema').value = JSON.stringify(current.schema, null, 2);
+  loadSummary(id); cursor = null; loadSubs(true);
+}
+
+async function loadSummary(id) {
+  const s = await api(`/forms/${id}/submissions/summary`);
+  const rows = s.fields.map(f => {
+    let detail = `${f.answered} answered`;
+    if (f.avg != null) detail += ` · avg ${f.avg} (min ${f.min}, max ${f.max})`;
+    if (f.options) detail += ' · ' + f.options.map(o => `${o.option === true ? 'checked' : o.option}: ${o.count}`).join(', ');
+    if (f.earliest) detail += ` · ${f.earliest} → ${f.latest}`;
+    return el('tr', {}, el('td', { textContent: f.label }), el('td', { textContent: detail }));
+  });
+  $('summary').replaceChildren(el('p', { textContent: `${s.total} total responses` + (s.last_at ? ` · last ${fmt(s.last_at)}` : '') }), el('table', {}, el('tbody', {}, ...rows)));
+}
+
+async function loadSubs(reset) {
+  const fields = current.schema.fields;
+  const q = new URLSearchParams({ limit: 50 }); if (!reset && cursor) q.set('cursor', cursor); if ($('search').value) q.set('search', $('search').value);
+  const r = await api(`/forms/${current.id}/submissions?` + q);
+  cursor = r.next_cursor; $('more').classList.toggle('hidden', !cursor);
+  const cell = (f, v) => {
+    if (v == null) return el('td');
+    if (f.type === 'file') return el('td', {}, ...v.map(fid => el('button', { textContent: 'Download', onclick: async () => {
+      const res = await api('/files/' + fid, { raw: true }); const url = URL.createObjectURL(await res.blob());
+      el('a', { href: url, download: (res.headers.get('content-disposition') || '').match(/filename="?([^";]+)/)?.[1] || fid }).click(); } })));
+    return el('td', { textContent: Array.isArray(v) ? v.join(', ') : String(v) });
+  };
+  const body = r.items.map(s => el('tr', {}, el('td', { textContent: fmt(s.submitted_at) }), ...fields.map(f => cell(f, s.answers[f.id]))));
+  if (reset) $('subs').replaceChildren(el('thead', {}, el('tr', {}, el('th', { textContent: 'Submitted' }), ...fields.map(f => el('th', { textContent: f.label })))),
+    el('tbody', {}, ...(body.length ? body : [el('tr', {}, el('td', { colSpan: fields.length + 1, className: 'muted', textContent: 'No responses yet.' }))])));
+  else $('subs').querySelector('tbody').append(...body);
+}
+$('more').onclick = () => loadSubs(false);
+let t; $('search').oninput = () => { clearTimeout(t); t = setTimeout(() => loadSubs(true), 300); };
+$('csv').onclick = async () => {
+  const res = await api(`/forms/${current.id}/submissions/export`, { raw: true });
+  el('a', { href: URL.createObjectURL(await res.blob()), download: current.title.replace(/[^\w-]+/g, '_') + '.csv' }).click();
+};
+$('save').onclick = async () => {
+  let schema; try { schema = JSON.parse($('schema').value); } catch { $('saveMsg').textContent = 'Not valid JSON'; return; }
+  try { await api('/forms/' + current.id, { method: 'PATCH', body: JSON.stringify({ schema }) }); await loadDetail(current.id); $('saveMsg').textContent = 'Saved.'; }
+  catch (e) { $('saveMsg').textContent = e.message; }
+};
+route();
+</script>
+</body>
+</html>
