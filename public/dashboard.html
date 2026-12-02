@@ -25,7 +25,7 @@ th{color:var(--muted);font-weight:600}.scroll{overflow-x:auto}.muted{color:var(-
 <main>
   <section id="login" class="card hidden">
     <h2>Sign in with an API key</h2>
-    <p class="muted">Prototype sign-in. Your dev key is in <code>data/dev-credentials.txt</code>. It is kept in this browser only.</p>
+    <p class="muted">Paste the dashboard API key (starts with <code>fc_</code>) that your admin gave you. Admins create one with <code>formchat-admin new-key</code>. It is remembered in this browser only.</p>
     <form id="loginForm" class="row"><input id="key" type="password" placeholder="fc_…" aria-label="API key" size="40" required><button class="primary">Sign in</button></form>
     <p id="loginErr" class="err"></p>
   </section>
