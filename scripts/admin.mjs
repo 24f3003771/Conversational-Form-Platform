@@ -2,6 +2,7 @@
 // FormChat admin CLI for the beta server.
 //   node scripts/admin.mjs add-user --email a@b.com --name "Asha" [--role editor] [--workspace ws_…]
 //   node scripts/admin.mjs reset-password --email a@b.com
+//   node scripts/admin.mjs new-key --email a@b.com          (replaces the dashboard API key)
 //   node scripts/admin.mjs remove-user --email a@b.com      (removes access; keeps audit history)
 //   node scripts/admin.mjs list-users
 //   node scripts/admin.mjs backup [--keep 14]
@@ -41,12 +42,19 @@ const commands = {
     const role = opt.role || 'editor';
     if (!['owner', 'editor', 'viewer'].includes(role)) die('--role must be owner, editor or viewer');
     const ws = defaultWorkspace();
-    if (db.prepare('SELECT 1 FROM users WHERE lower(email) = ?').get(email)) die(`${email} already exists. Use reset-password, or remove-user first.`);
-    const userId = newId('usr'), password = newPassword(), key = newApiKey();
+    const existing = db.prepare('SELECT id FROM users WHERE lower(email) = ?').get(email);
+    if (existing && db.prepare('SELECT 1 FROM memberships WHERE user_id = ?').get(existing.id)) {
+      die(`${email} already has access. Use reset-password or new-key, or remove-user first.`);
+    }
+    const userId = existing?.id ?? newId('usr'), password = newPassword(), key = newApiKey();
     db.exec('BEGIN');
     try {
-      db.prepare('INSERT INTO users (id, email, name, created_at, password_hash) VALUES (?,?,?,?,?)')
-        .run(userId, email, opt.name || email.split('@')[0], now(), hashPassword(password));
+      if (existing) { // re-adding a removed user: keep their id so audit history stays linked
+        db.prepare('UPDATE users SET password_hash = ?, name = COALESCE(?, name) WHERE id = ?').run(hashPassword(password), opt.name ?? null, userId);
+      } else {
+        db.prepare('INSERT INTO users (id, email, name, created_at, password_hash) VALUES (?,?,?,?,?)')
+          .run(userId, email, opt.name || email.split('@')[0], now(), hashPassword(password));
+      }
       db.prepare('INSERT INTO memberships VALUES (?,?,?)').run(userId, ws.id, role);
       db.prepare('INSERT INTO api_keys (id, workspace_id, user_id, name, hashed_secret, created_at) VALUES (?,?,?,?,?,?)')
         .run(newId('key'), ws.id, userId, 'dashboard key', sha256(key), now());
@@ -58,6 +66,21 @@ const commands = {
 Send these to the tester privately; they are shown only once:
   Sign-in (Claude/ChatGPT connector): ${email} / ${password}
   Dashboard API key:                  ${key}`);
+  },
+
+  'new-key'() {
+    const email = needEmail();
+    const m = db.prepare(`SELECT u.id, m.workspace_id FROM users u JOIN memberships m ON m.user_id = u.id
+      WHERE lower(u.email) = ? ORDER BY m.workspace_id LIMIT 1`).get(email) ?? die(`${email} has no workspace access`);
+    const key = newApiKey();
+    db.exec('BEGIN');
+    const old = db.prepare('DELETE FROM api_keys WHERE user_id = ?').run(m.id).changes;
+    db.prepare('INSERT INTO api_keys (id, workspace_id, user_id, name, hashed_secret, created_at) VALUES (?,?,?,?,?,?)')
+      .run(newId('key'), m.workspace_id, m.id, 'dashboard key', sha256(key), now());
+    db.prepare('INSERT INTO audit_log (workspace_id, actor, action, target, details, at) VALUES (?,?,?,?,?,?)')
+      .run(m.workspace_id, 'admin-cli', 'api_key.rotate', m.id, JSON.stringify({ revoked: old }), now());
+    db.exec('COMMIT');
+    console.log(`Revoked ${old} old key(s) for ${email}. New dashboard API key (shown once): ${key}`);
   },
 
   'reset-password'() {
@@ -105,7 +128,7 @@ Send these to the tester privately; they are shown only once:
 };
 
 if (!commands[cmd]) {
-  console.log('Usage: admin.mjs <add-user|reset-password|remove-user|list-users|backup> [options]\nSee the comment at the top of scripts/admin.mjs.');
+  console.log('Usage: admin.mjs <add-user|reset-password|new-key|remove-user|list-users|backup> [options]\nSee the comment at the top of scripts/admin.mjs.');
   process.exit(cmd ? 1 : 0);
 }
 commands[cmd]();

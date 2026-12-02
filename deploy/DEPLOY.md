@@ -77,6 +77,7 @@ Other commands:
 ```bash
 sudo formchat-admin list-users
 sudo formchat-admin reset-password --email tester@yourcompany.com
+sudo formchat-admin new-key --email tester@yourcompany.com   # replaces a leaked dashboard key
 sudo formchat-admin remove-user --email tester@yourcompany.com
 sudo formchat-admin backup
 ```
