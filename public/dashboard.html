@@ -2,177 +2,505 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FormChat Dashboard</title>
+<title>FormChat</title>
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--text:#1a1d29;--muted:#5d6475;--border:#d7dbe6;--accent:#4f46e5;--ok:#067647;--warn:#b54708;--err:#b42318}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1117;--card:#181b24;--text:#eceef4;--muted:#a3a9b8;--border:#2e3342;--accent:#8b85ff;--ok:#47cd89;--warn:#fdb022;--err:#ff7a6e}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--card)}
-header h1{font-size:1.1rem;margin:0;flex:1}main{max-width:1100px;margin:0 auto;padding:20px 16px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px}
-button,.btn{font:inherit;font-size:.9rem;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:7px;padding:6px 12px;cursor:pointer;text-decoration:none;display:inline-block}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.danger{color:var(--err)}
-input,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:7px 10px}
-textarea{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:13px}
-table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--border);vertical-align:top}
-th{color:var(--muted);font-weight:600}.scroll{overflow-x:auto}.muted{color:var(--muted)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.pill{font-size:.75rem;padding:2px 8px;border-radius:99px;border:1px solid currentColor}.published{color:var(--ok)}.draft{color:var(--muted)}.closed{color:var(--warn)}
-.err{color:var(--err)}a{color:var(--accent)}.hidden{display:none}h2{font-size:1.05rem;margin:0 0 12px}
+:root{--bg:#f5f6fa;--card:#fff;--text:#1a1d29;--muted:#5d6475;--faint:#8a90a0;--border:#dfe2ea;--border2:#c9cedb;--accent:#4f46e5;--accent-weak:#eef0ff;--on-accent:#fff;--ok:#067647;--ok-weak:#e7f6ec;--warn:#b54708;--warn-weak:#fef3e2;--err:#b42318;--err-weak:#fdecea;--shadow:0 1px 2px rgba(16,24,40,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1117;--card:#181b24;--text:#eceef4;--muted:#a3a9b8;--faint:#7c8293;--border:#2a2f3c;--border2:#3a4152;--accent:#8b85ff;--accent-weak:#25234a;--on-accent:#0f1117;--ok:#47cd89;--ok-weak:#123222;--warn:#fdb022;--warn-weak:#3a2a0c;--err:#ff7a6e;--err-weak:#3d1714;--shadow:none}}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}h1,h2,h3{margin:0;line-height:1.3}h1{font-size:1.35rem}h2{font-size:1.05rem}h3{font-size:.95rem}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--border)}
+.brand{font-weight:700;font-size:1.05rem;color:var(--text);text-decoration:none;display:flex;gap:8px;align-items:center}.brand i{width:22px;height:22px;border-radius:6px;background:var(--accent);display:inline-block}
+.spacer{flex:1}main{max-width:1200px;margin:0 auto;padding:24px 20px 120px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;box-shadow:var(--shadow)}
+.stack>*+*{margin-top:14px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+button,.btn{font:inherit;font-size:.9rem;font-weight:500;border:1px solid var(--border2);background:var(--card);color:var(--text);border-radius:8px;padding:7px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover,.btn:hover{border-color:var(--faint)}.primary:is(button,.btn){background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.primary:is(button,.btn):hover{filter:brightness(1.08)}button.danger{color:var(--err)}
+button.ghost{border-color:transparent;background:transparent}button.ghost:hover{background:var(--bg)}button.icon{padding:5px 9px;min-width:34px;justify-content:center}button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--border2);border-radius:8px;padding:8px 10px;width:100%}
+textarea{resize:vertical}input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(--accent);padding:0}
+:is(input,select,textarea,button,a,.chip):focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+label.lbl{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:4px}.muted{color:var(--muted)}.small{font-size:.82rem}.hidden{display:none!important}
+.pill{font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:99px;text-transform:capitalize}.published{background:var(--ok-weak);color:var(--ok)}.draft{background:var(--bg);color:var(--muted);border:1px solid var(--border)}.closed{background:var(--warn-weak);color:var(--warn)}.archived{background:var(--err-weak);color:var(--err)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--border2);border-radius:99px;padding:4px 12px;font-size:.85rem;cursor:pointer;background:var(--card);color:var(--text)}.chip[aria-pressed=true]{background:var(--accent-weak);border-color:var(--accent);color:var(--accent)}
+.formlist{display:grid;gap:10px}.formrow{display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:center;padding:14px 18px;text-decoration:none;color:inherit}.formrow:hover{border-color:var(--accent)}
+.formrow .t{font-weight:600}.stat{text-align:right;min-width:80px}.stat b{display:block;font-size:1.1rem}
+.empty{text-align:center;padding:48px 20px}.empty p{margin:6px 0 18px}
+.tplgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.tpl{text-align:left;display:block;padding:16px;height:100%;white-space:normal}.tpl:hover{border-color:var(--accent)}.tpl b{display:block;margin-bottom:4px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:18px 0}.tab{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:10px 14px;color:var(--muted)}.tab[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.share{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--accent-weak);border-radius:10px;padding:10px 12px;margin-top:14px}.share input{flex:1;min-width:200px;background:var(--card)}
+.builder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:20px;align-items:start}
+@media (max-width:900px){.builder{grid-template-columns:1fr}.formrow{grid-template-columns:1fr auto}.formrow .stat:last-child{display:none}}
+.titlein{font-size:1.25rem;font-weight:700;border-color:transparent;padding:6px 8px}.titlein:hover,.descin:hover{border-color:var(--border)}.descin{border-color:transparent;color:var(--muted);padding:6px 8px}
+.q{border:1px solid var(--border);border-radius:10px;background:var(--card);margin-top:10px}.q.open{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.q.bad{border-color:var(--err)}
+.qhead{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 12px;cursor:pointer}.qnum{font-size:.75rem;font-weight:700;color:var(--muted);background:var(--bg);border-radius:6px;padding:3px 7px}
+.qtitle{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qtype{font-size:.78rem;color:var(--muted)}.req{color:var(--err)}
+.qbody{padding:4px 14px 14px;border-top:1px solid var(--border);display:grid;gap:12px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:2fr 1fr auto;gap:10px;align-items:end}
+@media (max-width:560px){.grid2,.grid3{grid-template-columns:1fr}}
+.qtools{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}.qerr{color:var(--err);font-size:.85rem;margin:0}
+.palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}.palette button{justify-content:flex-start;font-weight:400}.palette .ic{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--accent-weak);color:var(--accent);font-size:.75rem;font-weight:700}
+.preview{position:sticky;top:76px}.pv{border-top:5px solid var(--accent);max-height:calc(100vh - 110px);overflow:auto}.pv h2{font-size:1.2rem;margin-bottom:6px}.pv .d{color:var(--muted);white-space:pre-line;margin:0 0 16px;font-size:.9rem}
+.pvf{margin-bottom:16px}.pvf .l{font-weight:600;font-size:.92rem;margin-bottom:5px}.pvf .h{color:var(--muted);font-size:.8rem;margin:-2px 0 6px}.pvf .opt{display:flex;gap:8px;align-items:center;font-size:.9rem;margin:4px 0}.pvf .stars{display:flex;gap:6px;flex-wrap:wrap}.pvf .stars span{border:1px solid var(--border2);border-radius:6px;padding:2px 9px;font-size:.85rem}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--border);padding:12px 20px;display:flex;justify-content:center}.savebar .inner{max-width:1200px;width:100%;display:flex;gap:10px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--warn);display:inline-block}
+table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}th{color:var(--muted);font-weight:600;white-space:nowrap}.scroll{overflow-x:auto}
+.sumgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}.bar{display:grid;grid-template-columns:minmax(0,1fr) 120px 44px;gap:10px;align-items:center;font-size:.86rem;margin:6px 0}
+.bar .track{height:8px;border-radius:4px;background:var(--bg);overflow:hidden}.bar .fill{height:100%;background:var(--accent);border-radius:4px}.bar .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kpis{display:flex;gap:12px;flex-wrap:wrap}.kpi{flex:1;min-width:140px}.kpi b{display:block;font-size:1.5rem}
+#toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:40;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:.9rem;max-width:min(560px,90vw);opacity:0;pointer-events:none;transition:opacity .2s}#toast.show{opacity:1}#toast.err{background:var(--err);color:#fff}
+.login{max-width:440px;margin:60px auto}
 </style>
 </head>
 <body>
-<header><h1>FormChat</h1><span id="who" class="muted"></span><button id="logout" class="hidden">Sign out</button></header>
-<main>
-  <section id="login" class="card hidden">
-    <h2>Sign in with an API key</h2>
-    <p class="muted">Paste the dashboard API key (starts with <code>fc_</code>) that your admin gave you. Admins create one with <code>formchat-admin new-key</code>. It is remembered in this browser only.</p>
-    <form id="loginForm" class="row"><input id="key" type="password" placeholder="fc_…" aria-label="API key" size="40" required><button class="primary">Sign in</button></form>
-    <p id="loginErr" class="err"></p>
-  </section>
-
-  <section id="list" class="hidden">
-    <div class="card">
-      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Forms</h2>
-        <div class="row"><select id="tpl" aria-label="Template"></select><button id="newForm" class="primary">New form</button></div></div>
-      <div class="scroll"><table><thead><tr><th>Title</th><th>Status</th><th>Responses</th><th>Source</th><th>Updated</th></tr></thead><tbody id="forms"></tbody></table></div>
-    </div>
-  </section>
-
-  <section id="detail" class="hidden">
-    <p><a href="#" id="back">← All forms</a></p>
-    <div class="card">
-      <div class="row" style="justify-content:space-between"><h2 id="dTitle" style="margin:0"></h2><span id="dStatus" class="pill"></span></div>
-      <p class="row" id="links"></p>
-      <div class="row" id="actions"></div>
-      <p id="dErr" class="err"></p>
-    </div>
-    <div class="card">
-      <h2>Summary</h2><div id="summary" class="muted">Loading…</div>
-    </div>
-    <div class="card">
-      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Responses</h2>
-        <div class="row"><input id="search" placeholder="Search answers" aria-label="Search answers"><button id="csv">Download CSV</button></div></div>
-      <div class="scroll"><table id="subs"></table></div>
-      <p class="row"><button id="more" class="hidden">Load more</button></p>
-    </div>
-    <div class="card">
-      <h2>Edit form schema</h2>
-      <p class="muted">Each save creates a new version; older responses keep their answers.</p>
-      <textarea id="schema" rows="18" aria-label="Form schema JSON"></textarea>
-      <p class="row"><button id="save" class="primary">Save new version</button><span id="saveMsg" class="muted"></span></p>
-    </div>
-  </section>
-</main>
+<header class="top"><a href="#" class="brand"><i aria-hidden="true"></i>FormChat</a><span class="spacer"></span><button id="logout" class="ghost hidden">Sign out</button></header>
+<main id="app" aria-live="polite"></main>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
-const $ = id => document.getElementById(id);
-const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
-let KEY = null; try { KEY = localStorage.getItem('fc_key'); } catch {}
-let current = null, cursor = null;
+'use strict';
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'for') e.htmlFor = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k in e && !k.startsWith('aria') && k !== 'role') e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k.nodeType ? k : String(k));
+  return e;
+}
+let toastTimer;
+function toast(msg, isErr = false) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (isErr ? ' err' : ''); clearTimeout(t._h); t._h = setTimeout(() => t.className = '', isErr ? 6000 : 2600); }
+const fmt = s => s ? new Date(s).toLocaleString() : '';
+const ago = s => { const m = Math.round((Date.now() - new Date(s)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(s).toLocaleDateString(); };
+const pill = s => el('span', { class: 'pill ' + s }, s);
+const clone = o => JSON.parse(JSON.stringify(o));
 
+let KEY = null; try { KEY = localStorage.getItem('fc_key'); } catch {}
 async function api(path, opts = {}) {
   const r = await fetch('/api/v1' + path, { ...opts, headers: { authorization: 'Bearer ' + KEY, 'content-type': 'application/json', ...(opts.headers || {}) } });
-  if (r.status === 401) { signOut(); throw new Error('Signed out'); }
+  if (r.status === 401) { signOut(); throw new Error('Your session ended. Please sign in again.'); }
   if (opts.raw) { if (!r.ok) throw new Error((await r.json()).message); return r; }
   const j = await r.json();
-  if (!r.ok) { const d = Array.isArray(j.details) ? ' ' + j.details.map(x => `${x.path}: ${x.message}`).join('; ') : ''; throw new Error(j.message + d); }
+  if (!r.ok) throw Object.assign(new Error(j.message), { details: j.details });
   return j;
 }
-function show(id) { for (const s of ['login', 'list', 'detail']) $(s).classList.toggle('hidden', s !== id); $('logout').classList.toggle('hidden', id === 'login'); }
-function signOut() { KEY = null; try { localStorage.removeItem('fc_key'); } catch {} show('login'); }
-const fmt = s => s ? new Date(s).toLocaleString() : '';
-const pill = s => el('span', { className: 'pill ' + s, textContent: s });
+function signOut() { KEY = null; try { localStorage.removeItem('fc_key'); } catch {} dirty = false; location.hash = ''; route(); }
+$('#logout').onclick = () => { if (!dirty || confirm('Discard unsaved changes and sign out?')) signOut(); };
 
-$('loginForm').onsubmit = async e => {
-  e.preventDefault(); KEY = $('key').value.trim();
-  try { await api('/forms'); try { localStorage.setItem('fc_key', KEY); } catch {} loadList(); } catch (err) { $('loginErr').textContent = err.message; }
-};
-$('logout').onclick = signOut;
-$('back').onclick = e => { e.preventDefault(); location.hash = ''; };
-window.onhashchange = route;
+// ---------- field types ----------
+const TYPES = [
+  ['short_text', 'Short answer', 'Aa'], ['long_text', 'Paragraph', '¶'], ['email', 'Email', '@'], ['phone', 'Phone', '☎'],
+  ['number', 'Number', '#'], ['date', 'Date', 'D'], ['radio', 'Multiple choice', '◉'], ['checkbox', 'Checkboxes', '☑'],
+  ['dropdown', 'Dropdown', '▾'], ['rating', 'Rating', '★'], ['file', 'File upload', '⇪'], ['consent', 'Consent checkbox', '✓'],
+];
+const TYPE_NAME = Object.fromEntries(TYPES.map(([k, n]) => [k, n]));
+const uiType = f => f.type === 'checkbox' && !f.options ? 'consent' : f.type;
+const HAS_OPTIONS = t => ['radio', 'checkbox', 'dropdown'].includes(t);
+const TEXTY = t => ['short_text', 'long_text', 'email', 'phone', 'number'].includes(t);
+
+function slug(s) { const b = (s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40); return /^[a-z]/.test(b) ? b : 'q_' + (b || 'field'); }
+function uniqueId(base, fields, self) { let id = base, n = 2; while (fields.some(f => f !== self && f.id === id)) id = `${base}_${n++}`.slice(0, 64); return id; }
+
+function newField(t, fields) {
+  const f = { _new: true, type: t === 'consent' ? 'checkbox' : t, label: '', required: false };
+  if (t === 'consent') f.label = 'I agree to the terms';
+  if (HAS_OPTIONS(t)) f.options = ['Option 1', 'Option 2'];
+  if (t === 'rating') f.max = 5;
+  if (t === 'file') { f.accept = ['pdf', 'docx']; f.max_mb = 10; }
+  f.id = uniqueId(slug(f.label || TYPE_NAME[t]), fields, f);
+  return f;
+}
+function setType(f, t, fields) {
+  f.type = t === 'consent' ? 'checkbox' : t;
+  if (HAS_OPTIONS(t)) { if (!f.options?.length) f.options = ['Option 1', 'Option 2']; } else delete f.options;
+  if (t !== 'file') { delete f.accept; delete f.max_mb; } else { f.accept ||= ['pdf', 'docx']; f.max_mb ||= 10; }
+  if (!['short_text', 'long_text', 'phone'].includes(t)) delete f.pattern;
+  if (t === 'rating') { delete f.min; f.max = Math.min(10, Math.max(2, f.max || 5)); } else if (!TEXTY(t)) { delete f.min; delete f.max; }
+  if (!TEXTY(t)) delete f.placeholder;
+}
+const numOrU = v => v === '' || v == null || !Number.isFinite(+v) ? undefined : +v;
+function cleanField(f) {
+  const t = uiType(f), out = { id: f.id, type: f.type, label: (f.label || '').trim() };
+  if (f.required) out.required = true;
+  if (f.help?.trim()) out.help = f.help.trim();
+  if (TEXTY(t) && f.placeholder?.trim()) out.placeholder = f.placeholder.trim();
+  if (HAS_OPTIONS(t)) out.options = [...new Set((f.options || []).map(o => String(o).trim()).filter(Boolean))];
+  if (TEXTY(t) || t === 'checkbox') { const mn = numOrU(f.min), mx = numOrU(f.max); if (mn !== undefined) out.min = mn; if (mx !== undefined) out.max = mx; }
+  if (t === 'rating') out.max = numOrU(f.max) ?? 5;
+  if (t === 'file') { const acc = (Array.isArray(f.accept) ? f.accept : String(f.accept || '').split(',')).map(x => x.trim().toLowerCase().replace(/^\./, '')).filter(Boolean); if (acc.length) out.accept = acc; const mb = numOrU(f.max_mb); if (mb) out.max_mb = mb; }
+  if (f.pattern?.trim() && ['short_text', 'long_text', 'phone'].includes(t)) out.pattern = f.pattern.trim();
+  return out;
+}
+function buildSchema(d) {
+  const s = { title: (d.title || '').trim(), fields: d.fields.map(cleanField) };
+  if (d.description?.trim()) s.description = d.description.trim();
+  const st = {}; const set = d.settings || {};
+  if (set.confirmation_message?.trim()) st.confirmation_message = set.confirmation_message.trim();
+  if (numOrU(set.close_after)) st.close_after = Math.round(+set.close_after);
+  if (set.close_at) st.close_at = set.close_at;
+  if (Object.keys(st).length) s.settings = st;
+  return s;
+}
+function localCheck(d) {
+  const errs = {};
+  if (!d.title?.trim()) errs.title = 'Give your form a title';
+  if (!d.fields.length) errs.form = 'Add at least one question';
+  d.fields.forEach((f, i) => {
+    const t = uiType(f);
+    if (!f.label?.trim()) errs[i] = 'Write the question text';
+    else if (HAS_OPTIONS(t) && !(f.options || []).some(o => String(o).trim())) errs[i] = 'Add at least one option';
+    else if (TEXTY(t) && numOrU(f.min) !== undefined && numOrU(f.max) !== undefined && +f.min > +f.max) errs[i] = 'Minimum is larger than maximum';
+  });
+  return errs;
+}
+
+// ---------- state + routing ----------
+let dirty = false, draft = null, openIdx = null, errors = {}, current = null, curHash = location.hash;
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('hashchange', () => {
+  if (dirty && !confirm('You have unsaved changes. Leave without saving?')) { history.replaceState(null, '', curHash); return; }
+  dirty = false; current = null; draft = null; route();
+});
+const app = $('#app');
+const render = (...nodes) => { app.replaceChildren(...nodes); };
+function markDirty() { if (!dirty) { dirty = true; renderSaveBar(); } }
 
 async function route() {
-  if (!KEY) return show('login');
-  const m = location.hash.match(/^#form\/(.+)$/);
-  return m ? loadDetail(m[1]) : loadList();
+  curHash = location.hash; $('#logout').classList.toggle('hidden', !KEY); removeSaveBar();
+  if (!KEY) return viewLogin();
+  const m = curHash.match(/^#form\/([^/]+)(?:\/(\w+))?$/);
+  try {
+    if (curHash === '#new') return viewNew();
+    if (m) return await viewForm(m[1], m[2] || 'build');
+    return await viewList();
+  } catch (e) { render(el('div', { class: 'card' }, el('p', { class: 'qerr' }, e.message), el('a', { href: '#' }, '← Back to forms'))); }
 }
 
-async function loadList() {
-  show('list');
-  const [{ items }, tpls] = await Promise.all([api('/forms'), api('/templates')]);
-  $('tpl').replaceChildren(el('option', { value: '', textContent: 'Blank form' }), ...tpls.items.map(t => el('option', { value: t.id, textContent: t.name })));
-  $('forms').replaceChildren(...(items.length ? items.map(f => el('tr', {},
-    el('td', {}, el('a', { href: '#form/' + f.id, textContent: f.title })), el('td', {}, pill(f.status)),
-    el('td', { textContent: f.response_count }), el('td', { textContent: f.source }), el('td', { textContent: fmt(f.updated_at) })))
-    : [el('tr', {}, el('td', { colSpan: 5, className: 'muted', textContent: 'No forms yet. Create one here or ask Claude/ChatGPT.' }))]));
+// ---------- login ----------
+function viewLogin() {
+  const inp = el('input', { type: 'password', placeholder: 'fc_…', 'aria-label': 'Dashboard API key', autocomplete: 'current-password', required: true });
+  const err = el('p', { class: 'qerr' });
+  render(el('div', { class: 'card login stack' },
+    el('h1', {}, 'Sign in'),
+    el('p', { class: 'muted' }, 'Paste the dashboard API key (starts with ', el('code', {}, 'fc_'), ') that your admin gave you. Admins create one with ', el('code', {}, 'formchat-admin new-key'), '. It is remembered in this browser only.'),
+    el('form', { class: 'row', onsubmit: async e => {
+      e.preventDefault(); const key = inp.value.trim();
+      try {
+        const r = await fetch('/api/v1/forms', { headers: { authorization: 'Bearer ' + key } });
+        if (!r.ok) { err.textContent = r.status === 401 ? 'That key was not accepted. Check it, or ask your admin for a new one.' : (await r.json()).message; return; }
+        KEY = key; try { localStorage.setItem('fc_key', KEY); } catch {} route();
+      } catch (x) { err.textContent = 'Could not reach the server: ' + x.message; }
+    } }, inp, el('button', { class: 'primary' }, 'Sign in')), err));
+  inp.focus();
 }
 
-$('newForm').onclick = async () => {
-  const template = $('tpl').value;
-  const body = template ? { template } : { title: 'Untitled form', fields: [{ id: 'name', type: 'short_text', label: 'Name', required: true }] };
-  const f = await api('/forms', { method: 'POST', body: JSON.stringify(body) });
-  location.hash = 'form/' + f.id;
-};
-
-async function loadDetail(id) {
-  show('detail'); $('dErr').textContent = ''; $('saveMsg').textContent = '';
-  current = await api('/forms/' + id);
-  $('dTitle').textContent = current.title;
-  $('dStatus').className = 'pill ' + current.status; $('dStatus').textContent = current.status + ' · v' + current.version;
-  $('links').replaceChildren(
-    current.public_url ? el('a', { href: current.public_url, target: '_blank', rel: 'noopener', textContent: 'Public link' }) : null,
-    el('a', { href: current.preview_url, target: '_blank', rel: 'noopener', textContent: 'Preview' }),
-    current.public_url ? el('button', { textContent: 'Copy embed code', onclick: () => navigator.clipboard.writeText(`<iframe src="${current.public_url}" width="100%" height="800" style="border:0" title="${current.title.replace(/"/g, '&quot;')}"></iframe>`) }) : null);
-  const act = (label, path, method = 'POST', cls = '') => el('button', { className: cls, textContent: label, onclick: async () => {
-    if (method === 'DELETE' && !confirm('Archive this form? It will stop accepting responses.')) return;
-    try { await api(path, { method }); method === 'DELETE' ? (location.hash = '') : loadDetail(id); } catch (e) { $('dErr').textContent = e.message; } } });
-  $('actions').replaceChildren(...[
-    current.status !== 'published' ? act('Publish', `/forms/${id}/publish`, 'POST', 'primary') : null,
-    current.status === 'published' ? act('Close', `/forms/${id}/close`) : null,
-    act('Archive', `/forms/${id}`, 'DELETE', 'danger')].filter(Boolean));
-  $('schema').value = JSON.stringify(current.schema, null, 2);
-  loadSummary(id); cursor = null; loadSubs(true);
+// ---------- list ----------
+let listFilter = 'all';
+async function viewList() {
+  const { items } = await api('/forms');
+  const counts = items.reduce((m, f) => (m[f.status] = (m[f.status] || 0) + 1, m), {});
+  const shown = items.filter(f => listFilter === 'all' || f.status === listFilter);
+  const chip = (k, label) => el('button', { class: 'chip', 'aria-pressed': String(listFilter === k), onclick: () => { listFilter = k; viewList(); } }, `${label}${k === 'all' ? ` (${items.length})` : counts[k] ? ` (${counts[k]})` : ''}`);
+  render(
+    el('div', { class: 'row between' }, el('h1', {}, 'Your forms'), el('a', { class: 'btn primary', href: '#new' }, '+ Create form')),
+    el('div', { class: 'chips', style: 'margin:14px 0' }, chip('all', 'All'), chip('published', 'Live'), chip('draft', 'Drafts'), chip('closed', 'Closed')),
+    items.length === 0
+      ? el('div', { class: 'card empty' }, el('h2', {}, 'No forms yet'), el('p', { class: 'muted' }, 'Build one here in a minute, or just ask Claude: "Make a feedback form for our workshop."'), el('a', { class: 'btn primary', href: '#new' }, '+ Create your first form'))
+      : shown.length === 0 ? el('p', { class: 'muted' }, 'No forms with this status.')
+      : el('div', { class: 'formlist' }, shown.map(f => el('a', { class: 'card formrow', href: `#form/${f.id}` },
+          el('div', {}, el('div', { class: 't' }, f.title), el('div', { class: 'row small muted', style: 'margin-top:4px' }, pill(f.status), `Updated ${ago(f.updated_at)}`, f.source === 'ai' ? '· made with AI' : '')),
+          el('div', { class: 'stat' }, el('b', {}, f.response_count), el('span', { class: 'small muted' }, 'responses')),
+          el('div', { class: 'stat small muted' }, `v${f.version}`))))
+  );
 }
 
-async function loadSummary(id) {
-  const s = await api(`/forms/${id}/submissions/summary`);
-  const rows = s.fields.map(f => {
-    let detail = `${f.answered} answered`;
-    if (f.avg != null) detail += ` · avg ${f.avg} (min ${f.min}, max ${f.max})`;
-    if (f.options) detail += ' · ' + f.options.map(o => `${o.option === true ? 'checked' : o.option}: ${o.count}`).join(', ');
-    if (f.earliest) detail += ` · ${f.earliest} → ${f.latest}`;
-    return el('tr', {}, el('td', { textContent: f.label }), el('td', { textContent: detail }));
-  });
-  $('summary').replaceChildren(el('p', { textContent: `${s.total} total responses` + (s.last_at ? ` · last ${fmt(s.last_at)}` : '') }), el('table', {}, el('tbody', {}, ...rows)));
+// ---------- create ----------
+async function viewNew() {
+  render(el('p', { class: 'muted' }, 'Loading templates…'));
+  const { items } = await api('/templates');
+  const start = schema => { draft = { ...clone(schema), fields: clone(schema.fields), settings: clone(schema.settings || {}) }; current = null; openIdx = null; errors = {}; viewBuilderNew(); };
+  render(
+    el('a', { href: '#', class: 'small' }, '← All forms'),
+    el('h1', { style: 'margin:10px 0 4px' }, 'Create a form'),
+    el('p', { class: 'muted', style: 'margin:0 0 18px' }, 'Start from scratch or from a template. You can change everything afterwards.'),
+    el('div', { class: 'tplgrid' },
+      el('button', { class: 'card tpl', style: 'border-style:dashed', onclick: () => start({ title: 'Untitled form', fields: [newField('short_text', [])] }) }, el('b', {}, '+ Blank form'), el('span', { class: 'muted small' }, 'Start with one empty question')),
+      items.map(t => el('button', { class: 'card tpl', onclick: () => start(t.schema) }, el('b', {}, t.name), el('span', { class: 'muted small' }, `${t.fields.length} questions: ${t.fields.slice(0, 3).map(x => x.replace(/ \(.*\)$/, '')).join(', ')}…`))))
+  );
+}
+function viewBuilderNew() {
+  render(el('a', { href: '#', class: 'small' }, '← All forms'), el('div', { style: 'height:10px' }), builderView());
+  dirty = true; renderSaveBar(); openIdx ??= 0; renderQuestions(); renderPreview();
 }
 
-async function loadSubs(reset) {
-  const fields = current.schema.fields;
-  const q = new URLSearchParams({ limit: 50 }); if (!reset && cursor) q.set('cursor', cursor); if ($('search').value) q.set('search', $('search').value);
-  const r = await api(`/forms/${current.id}/submissions?` + q);
-  cursor = r.next_cursor; $('more').classList.toggle('hidden', !cursor);
-  const cell = (f, v) => {
-    if (v == null) return el('td');
-    if (f.type === 'file') return el('td', {}, ...v.map(fid => el('button', { textContent: 'Download', onclick: async () => {
-      const res = await api('/files/' + fid, { raw: true }); const url = URL.createObjectURL(await res.blob());
-      el('a', { href: url, download: (res.headers.get('content-disposition') || '').match(/filename="?([^";]+)/)?.[1] || fid }).click(); } })));
-    return el('td', { textContent: Array.isArray(v) ? v.join(', ') : String(v) });
+// ---------- form detail ----------
+async function viewForm(id, tab) {
+  if (!current || current.id !== id || !draft) {
+    current = await api('/forms/' + id);
+    draft = { title: current.schema.title, description: current.schema.description || '', fields: clone(current.schema.fields), settings: clone(current.schema.settings || {}) };
+    openIdx = null; errors = {};
+  }
+  const tabs = [['build', 'Build'], ['responses', `Responses (${current.response_count})`], ['summary', 'Summary'], ['settings', 'Settings']];
+  const body = el('div');
+  render(
+    el('a', { href: '#', class: 'small' }, '← All forms'),
+    el('div', { class: 'row between', style: 'margin-top:10px' },
+      el('div', { class: 'row' }, el('h1', {}, current.title), pill(current.status), el('span', { class: 'small muted' }, `v${current.version}`)),
+      el('div', { class: 'row' }, statusButtons())),
+    shareBar(),
+    el('div', { class: 'tabs', role: 'tablist' }, tabs.map(([k, label]) => el('button', { class: 'tab', role: 'tab', 'aria-selected': String(k === tab), onclick: () => { if (k !== tab) { history.replaceState(null, '', `#form/${id}/${k}`); curHash = location.hash; viewForm(id, k); } } }, label))),
+    body);
+  if (tab === 'build') { body.append(builderView()); renderQuestions(); renderPreview(); }
+  else if (tab === 'responses') await responsesView(body);
+  else if (tab === 'summary') await summaryView(body);
+  else settingsView(body);
+  if (dirty) renderSaveBar();
+}
+
+function statusButtons() {
+  const id = current.id;
+  const act = async (path, method, msg) => {
+    try {
+      if (dirty && path.endsWith('/publish')) { if (!(await save())) return; }
+      current = await api(path, { method }); current = await api('/forms/' + id); toast(msg); viewForm(id, currentTab());
+    } catch (e) { toast(e.message, true); }
   };
-  const body = r.items.map(s => el('tr', {}, el('td', { textContent: fmt(s.submitted_at) }), ...fields.map(f => cell(f, s.answers[f.id]))));
-  if (reset) $('subs').replaceChildren(el('thead', {}, el('tr', {}, el('th', { textContent: 'Submitted' }), ...fields.map(f => el('th', { textContent: f.label })))),
-    el('tbody', {}, ...(body.length ? body : [el('tr', {}, el('td', { colSpan: fields.length + 1, className: 'muted', textContent: 'No responses yet.' }))])));
-  else $('subs').querySelector('tbody').append(...body);
+  const out = [];
+  if (current.status !== 'published') out.push(el('button', { class: 'primary', onclick: () => act(`/forms/${id}/publish`, 'POST', current.status === 'closed' ? 'Form reopened. It accepts responses again.' : 'Published! Share the link below.') }, current.status === 'closed' ? 'Reopen' : 'Publish'));
+  if (current.status === 'published') out.push(el('button', { onclick: () => confirm('Close this form?\n\nPeople with the link will see "This form is closed" and can no longer respond. Existing responses are kept, and you can reopen it any time.') && act(`/forms/${id}/close`, 'POST', 'Form closed.') }, 'Close form'));
+  out.push(el('button', { class: 'danger ghost', onclick: () => confirm('Archive this form?\n\nIt stops accepting responses and disappears from your list. Responses are kept.') && api(`/forms/${id}`, { method: 'DELETE' }).then(() => { toast('Form archived.'); dirty = false; location.hash = ''; }).catch(e => toast(e.message, true)) }, 'Archive'));
+  return out;
 }
-$('more').onclick = () => loadSubs(false);
-let t; $('search').oninput = () => { clearTimeout(t); t = setTimeout(() => loadSubs(true), 300); };
-$('csv').onclick = async () => {
-  const res = await api(`/forms/${current.id}/submissions/export`, { raw: true });
-  el('a', { href: URL.createObjectURL(await res.blob()), download: current.title.replace(/[^\w-]+/g, '_') + '.csv' }).click();
-};
-$('save').onclick = async () => {
-  let schema; try { schema = JSON.parse($('schema').value); } catch { $('saveMsg').textContent = 'Not valid JSON'; return; }
-  try { await api('/forms/' + current.id, { method: 'PATCH', body: JSON.stringify({ schema }) }); await loadDetail(current.id); $('saveMsg').textContent = 'Saved.'; }
-  catch (e) { $('saveMsg').textContent = e.message; }
-};
+const currentTab = () => (location.hash.split('/')[2] || 'build');
+
+function shareBar() {
+  if (current.status === 'published') {
+    const link = el('input', { value: current.public_url, readOnly: true, 'aria-label': 'Public link', onfocus: e => e.target.select() });
+    const copy = (text, msg) => navigator.clipboard.writeText(text).then(() => toast(msg), () => toast('Copy failed. Select the text and copy it manually.', true));
+    return el('div', { class: 'share' }, el('b', { class: 'small' }, 'Live link'), link,
+      el('button', { onclick: () => copy(current.public_url, 'Link copied.') }, 'Copy link'),
+      el('a', { class: 'btn', href: current.public_url, target: '_blank', rel: 'noopener' }, 'Open ↗'),
+      el('button', { onclick: () => copy(`<iframe src="${current.public_url}" width="100%" height="800" style="border:0" title="${current.title.replace(/"/g, '&quot;')}"></iframe>`, 'Embed code copied.') }, 'Embed'));
+  }
+  const msg = current.status === 'closed' ? 'This form is closed: the link shows a "closed" message. Reopen it to accept responses.' : 'Draft: only you can see it. Publish to get a shareable link.';
+  return el('div', { class: 'share' }, el('span', { class: 'small' }, msg), el('span', { class: 'spacer' }), el('a', { class: 'btn', href: current.preview_url, target: '_blank', rel: 'noopener' }, 'Preview ↗'));
+}
+
+// ---------- builder ----------
+function builderView() {
+  const title = el('input', { class: 'titlein', value: draft.title, 'aria-label': 'Form title', placeholder: 'Form title', oninput: e => { draft.title = e.target.value; markDirty(); renderPreview(); } });
+  const desc = el('textarea', { class: 'descin', rows: 2, 'aria-label': 'Form description', placeholder: 'Description (optional): tell people what this form is for', oninput: e => { draft.description = e.target.value; markDirty(); renderPreview(); } });
+  desc.value = draft.description || '';
+  return el('div', { class: 'builder' },
+    el('section', {},
+      el('div', { class: 'card' }, title, el('p', { id: 'err-title', class: 'qerr' }, errors.title || ''), desc),
+      el('div', { id: 'qlist', role: 'list' }),
+      el('p', { id: 'err-form', class: 'qerr', style: 'margin-top:8px' }, errors.form || ''),
+      el('div', { class: 'card', style: 'margin-top:14px' }, el('h3', {}, 'Add a question'),
+        el('div', { class: 'palette' }, TYPES.map(([t, name, ic]) => el('button', { onclick: () => addField(t) }, el('span', { class: 'ic', 'aria-hidden': 'true' }, ic), name))))),
+    el('aside', { class: 'preview' }, el('div', { class: 'row between', style: 'margin-bottom:8px' }, el('h3', {}, 'Live preview'), el('span', { class: 'small muted' }, 'What respondents see')), el('div', { id: 'pv', class: 'card pv' })));
+}
+function addField(t) {
+  const at = openIdx != null ? openIdx + 1 : draft.fields.length;
+  draft.fields.splice(at, 0, newField(t, draft.fields)); openIdx = at; errors = {}; markDirty(); renderQuestions(); renderPreview();
+  setTimeout(() => { const q = document.querySelectorAll('.q')[at]; q?.scrollIntoView({ block: 'center', behavior: 'smooth' }); q?.querySelector('.qbody input')?.focus(); }, 30);
+}
+function move(i, d) { const j = i + d; if (j < 0 || j >= draft.fields.length) return; [draft.fields[i], draft.fields[j]] = [draft.fields[j], draft.fields[i]]; if (openIdx === i) openIdx = j; markDirty(); renderQuestions(); renderPreview(); }
+
+function renderQuestions() {
+  const list = $('#qlist'); if (!list) return;
+  list.replaceChildren(...draft.fields.map((f, i) => questionCard(f, i)));
+}
+function questionCard(f, i) {
+  const t = uiType(f), open = openIdx === i, err = errors[i];
+  const head = el('div', { class: 'qhead', role: 'button', tabindex: 0, 'aria-expanded': String(open),
+    onclick: () => { openIdx = open ? null : i; renderQuestions(); },
+    onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } } },
+    el('span', { class: 'qnum' }, i + 1),
+    el('div', { style: 'min-width:0' }, el('div', { class: 'qtitle' }, f.label || el('span', { class: 'muted' }, 'Untitled question'), f.required ? el('span', { class: 'req' }, ' *') : null), el('div', { class: 'qtype' }, TYPE_NAME[t])),
+    el('span', { class: 'muted', 'aria-hidden': 'true' }, open ? '▴' : '▾'));
+  const card = el('div', { class: 'q' + (open ? ' open' : '') + (err ? ' bad' : ''), role: 'listitem' }, head);
+  if (err && !open) card.append(el('p', { class: 'qerr', style: 'padding:0 12px 10px' }, err));
+  if (!open) return card;
+
+  const upd = (k, v, rerenderList = false) => { f[k] = v; if (k === 'label' && f._new) f.id = uniqueId(slug(v || TYPE_NAME[t]), draft.fields, f); delete errors[i]; markDirty(); renderPreview(); if (rerenderList) renderQuestions(); else { card.querySelector('.qtitle').firstChild.textContent = f.label || 'Untitled question'; } };
+  const field = (label, input, hint) => el('div', {}, el('label', { class: 'lbl', for: input.id }, label), input, hint ? el('div', { class: 'small muted', style: 'margin-top:3px' }, hint) : null);
+  const uid = k => `f${i}-${k}`;
+  const body = el('div', { class: 'qbody' });
+  const labelIn = el('input', { id: uid('label'), value: f.label, placeholder: 'Type your question', oninput: e => upd('label', e.target.value) });
+  const typeSel = el('select', { id: uid('type'), onchange: e => { setType(f, e.target.value, draft.fields); markDirty(); renderQuestions(); renderPreview(); } }, TYPES.map(([k, n]) => el('option', { value: k, selected: k === t }, n)));
+  const req = el('label', { class: 'row small', style: 'gap:6px;padding-bottom:9px;cursor:pointer' }, el('input', { type: 'checkbox', checked: !!f.required, onchange: e => upd('required', e.target.checked, true) }), 'Required');
+  body.append(el('div', { class: 'grid3' }, field('Question', labelIn), field('Type', typeSel), req));
+  if (err) body.append(el('p', { class: 'qerr', role: 'alert' }, err));
+  body.append(field('Help text (optional)', el('input', { id: uid('help'), value: f.help || '', placeholder: 'Extra guidance shown under the question', oninput: e => upd('help', e.target.value) })));
+  if (HAS_OPTIONS(t)) {
+    const ta = el('textarea', { id: uid('opts'), rows: Math.max(3, (f.options || []).length + 1), oninput: e => upd('options', e.target.value.split('\n')) });
+    ta.value = (f.options || []).join('\n');
+    body.append(field('Options (one per line)', ta, t === 'checkbox' ? 'People can pick several.' : 'People pick one.'));
+  }
+  if (TEXTY(t) && t !== 'email') {
+    const isNum = t === 'number';
+    body.append(el('div', { class: 'grid2' },
+      field(isNum ? 'Minimum value' : 'Minimum length', el('input', { id: uid('min'), type: 'number', value: f.min ?? '', oninput: e => upd('min', e.target.value) })),
+      field(isNum ? 'Maximum value' : 'Maximum length', el('input', { id: uid('max'), type: 'number', value: f.max ?? '', oninput: e => upd('max', e.target.value) }))));
+  }
+  if (TEXTY(t)) body.append(field('Placeholder (optional)', el('input', { id: uid('ph'), value: f.placeholder || '', placeholder: 'Example answer shown in grey', oninput: e => upd('placeholder', e.target.value) })));
+  if (t === 'rating') body.append(field('Scale', el('select', { id: uid('scale'), onchange: e => upd('max', +e.target.value) }, [3, 4, 5, 7, 10].map(n => el('option', { value: n, selected: (f.max || 5) === n }, `1 to ${n}`)))));
+  if (t === 'file') body.append(el('div', { class: 'grid2' },
+    field('Allowed file types', el('input', { id: uid('acc'), value: (f.accept || []).join(', '), placeholder: 'pdf, docx, png', oninput: e => upd('accept', e.target.value) })),
+    field('Max size (MB)', el('input', { id: uid('mb'), type: 'number', min: 1, max: 25, value: f.max_mb ?? 10, oninput: e => upd('max_mb', e.target.value) }))));
+  body.append(el('div', { class: 'row between' },
+    el('span', { class: 'small muted' }, 'ID: ', el('code', {}, f.id)),
+    el('div', { class: 'qtools' },
+      el('button', { class: 'ghost icon', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
+      el('button', { class: 'ghost icon', title: 'Move down', 'aria-label': 'Move down', disabled: i === draft.fields.length - 1, onclick: () => move(i, 1) }, '↓'),
+      el('button', { class: 'ghost', onclick: () => { const c = { ...clone(f), _new: true }; c.id = uniqueId(f.id + '_copy', draft.fields, c); draft.fields.splice(i + 1, 0, c); openIdx = i + 1; markDirty(); renderQuestions(); renderPreview(); } }, 'Duplicate'),
+      el('button', { class: 'ghost danger', onclick: () => { if (!f._new && !confirm('Delete this question? Answers already collected for it stay in the responses.')) return; draft.fields.splice(i, 1); openIdx = null; errors = {}; markDirty(); renderQuestions(); renderPreview(); } }, 'Delete'))));
+  card.append(body);
+  return card;
+}
+
+function renderPreview() {
+  const pv = $('#pv'); if (!pv) return;
+  const s = { title: draft.title, description: draft.description, fields: draft.fields };
+  pv.replaceChildren(
+    el('h2', {}, s.title || 'Untitled form'), s.description ? el('p', { class: 'd' }, s.description) : null,
+    ...s.fields.map(f => {
+      const t = uiType(f), opts = (f.options || []).map(o => String(o).trim()).filter(Boolean);
+      const L = el('div', { class: 'l' }, f.label || 'Untitled question', f.required ? el('span', { class: 'req' }, ' *') : null);
+      let input;
+      if (t === 'long_text') input = el('textarea', { rows: 3, placeholder: f.placeholder || '', tabindex: -1 });
+      else if (t === 'radio' || t === 'checkbox') input = opts.map(o => el('label', { class: 'opt' }, el('input', { type: t, name: 'pv_' + f.id, tabindex: -1 }), o));
+      else if (t === 'dropdown') input = el('select', { tabindex: -1 }, el('option', {}, 'Select…'), opts.map(o => el('option', {}, o)));
+      else if (t === 'rating') input = el('div', { class: 'stars' }, [...Array(f.max || 5)].map((_, k) => el('span', {}, k + 1)));
+      else if (t === 'consent') return el('div', { class: 'pvf' }, el('label', { class: 'opt' }, el('input', { type: 'checkbox', tabindex: -1 }), f.label || 'I agree', f.required ? el('span', { class: 'req' }, ' *') : null));
+      else if (t === 'file') input = el('div', {}, el('input', { type: 'file', tabindex: -1, disabled: true }), el('div', { class: 'h', style: 'margin-top:4px' }, `Max ${f.max_mb || 10} MB · ${[].concat(f.accept || []).join(', ') || 'pdf, docx'}`));
+      else input = el('input', { type: { email: 'email', phone: 'tel', number: 'number', date: 'date' }[t] || 'text', placeholder: f.placeholder || '', tabindex: -1 });
+      return el('div', { class: 'pvf' }, L, f.help ? el('div', { class: 'h' }, f.help) : null, input);
+    }),
+    el('button', { class: 'primary', tabindex: -1, onclick: e => e.preventDefault() }, 'Submit'));
+}
+
+// ---------- save bar ----------
+function removeSaveBar() { document.querySelector('.savebar')?.remove(); }
+function renderSaveBar() {
+  removeSaveBar(); if (!dirty) return;
+  const isNew = !current;
+  const saveBtn = el('button', { class: isNew ? '' : 'primary', onclick: () => save() }, isNew ? 'Save draft' : 'Save changes');
+  const bar = el('div', { class: 'savebar' }, el('div', { class: 'inner' },
+    el('span', { class: 'dot', 'aria-hidden': 'true' }), el('span', { class: 'small' }, isNew ? 'New form, not saved yet' : 'Unsaved changes'), el('span', { class: 'spacer' }),
+    !isNew ? el('button', { class: 'ghost', onclick: () => { if (confirm('Discard your changes?')) { dirty = false; draft = null; viewForm(current.id, currentTab()); } } }, 'Discard') : null,
+    saveBtn, isNew ? el('button', { class: 'primary', onclick: () => save({ publish: true }) }, 'Save & publish') : null));
+  document.body.append(bar);
+}
+
+async function save({ publish = false } = {}) {
+  errors = localCheck(draft);
+  if (Object.keys(errors).length) { showErrors(); toast('Please fix the highlighted questions.', true); return null; }
+  const schema = buildSchema(draft);
+  try {
+    let id;
+    if (!current) { const f = await api('/forms', { method: 'POST', body: JSON.stringify(schema) }); id = f.id; }
+    else { await api('/forms/' + current.id, { method: 'PATCH', body: JSON.stringify({ schema }) }); id = current.id; }
+    dirty = false; removeSaveBar(); draft.fields.forEach(f => delete f._new);
+    if (!current) {
+      if (publish) { try { await api(`/forms/${id}/publish`, { method: 'POST' }); } catch (e) { toast('Saved as draft, but publishing failed: ' + e.message, true); location.hash = `#form/${id}/build`; return id; } }
+      location.hash = `#form/${id}/build`; toast(publish ? 'Published! Copy the live link at the top.' : 'Draft saved.');
+    }
+    else { current = await api('/forms/' + id); toast(`Saved as version ${current.version}.`); viewForm(id, currentTab()); }
+    return id;
+  } catch (e) {
+    errors = {};
+    for (const d of Array.isArray(e.details) ? e.details : []) { const m = d.path.match(/^fields\.(\d+)/); if (m) errors[+m[1]] = d.message; else if (d.path === 'title') errors.title = d.message; else errors.form = `${d.path}: ${d.message}`; }
+    showErrors(); toast(e.message, true); return null;
+  }
+}
+function showErrors() {
+  const first = Object.keys(errors).filter(k => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b)[0];
+  if (first != null) openIdx = first;
+  if (!$('#qlist')) { history.replaceState(null, '', `#form/${current?.id}/build`); return viewForm(current.id, 'build'); }
+  renderQuestions(); $('#err-title').textContent = errors.title || ''; $('#err-form').textContent = errors.form || '';
+  document.querySelector('.q.bad, #err-title:not(:empty)')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+// ---------- settings ----------
+function settingsView(body) {
+  const s = draft.settings ||= {};
+  const set = (k, v) => { if (v === '' || v == null) delete s[k]; else s[k] = v; markDirty(); };
+  const local = s.close_at ? new Date(s.close_at).toISOString().slice(0, 16) : '';
+  const conf = el('textarea', { id: 's-conf', rows: 2, placeholder: 'Thanks! Your response has been recorded.', oninput: e => set('confirmation_message', e.target.value) }); conf.value = s.confirmation_message || '';
+  const json = el('textarea', { rows: 14, style: 'font-family:ui-monospace,Consolas,monospace;font-size:12.5px', 'aria-label': 'Form schema JSON' }); json.value = JSON.stringify(buildSchema(draft), null, 2);
+  body.append(el('div', { class: 'stack', style: 'max-width:720px' },
+    el('div', { class: 'card stack' }, el('h2', {}, 'After someone submits'),
+      el('div', {}, el('label', { class: 'lbl', for: 's-conf' }, 'Thank-you message'), conf)),
+    el('div', { class: 'card stack' }, el('h2', {}, 'Close automatically'),
+      el('div', { class: 'grid2' },
+        el('div', {}, el('label', { class: 'lbl', for: 's-after' }, 'After this many responses'), el('input', { id: 's-after', type: 'number', min: 1, placeholder: 'No limit', value: s.close_after ?? '', oninput: e => set('close_after', e.target.value ? +e.target.value : '') })),
+        el('div', {}, el('label', { class: 'lbl', for: 's-at' }, 'On this date and time (UTC)'), el('input', { id: 's-at', type: 'datetime-local', value: local, onchange: e => set('close_at', e.target.value ? new Date(e.target.value + 'Z').toISOString() : '') }))),
+      el('p', { class: 'small muted', style: 'margin:0' }, 'Leave empty to keep the form open until you close it.')),
+    el('details', { class: 'card' }, el('summary', { style: 'cursor:pointer;font-weight:600' }, 'Advanced: edit as JSON'),
+      el('p', { class: 'small muted' }, 'For power users. Saving replaces the whole form definition with this JSON.'), json,
+      el('div', { class: 'row', style: 'margin-top:10px' }, el('button', { onclick: async () => {
+        let schema; try { schema = JSON.parse(json.value); } catch { return toast('That is not valid JSON.', true); }
+        try { await api('/forms/' + current.id, { method: 'PATCH', body: JSON.stringify({ schema }) }); dirty = false; draft = null; current = null; toast('Saved from JSON.'); viewForm(location.hash.split('/')[1], 'settings'); }
+        catch (e) { toast(e.message + (Array.isArray(e.details) ? ': ' + e.details.map(d => `${d.path} ${d.message}`).join('; ') : ''), true); }
+      } }, 'Save JSON')))));
+}
+
+// ---------- responses ----------
+async function responsesView(body) {
+  const fields = current.schema.fields;
+  let cursor = null;
+  const search = el('input', { type: 'search', placeholder: 'Search answers…', 'aria-label': 'Search answers', style: 'max-width:280px' });
+  const table = el('table'); const more = el('button', { class: 'hidden', onclick: () => load(false) }, 'Load more');
+  const csv = el('button', { onclick: async () => {
+    try { const r = await api(`/forms/${current.id}/submissions/export`, { raw: true }); el('a', { href: URL.createObjectURL(await r.blob()), download: current.title.replace(/[^\w-]+/g, '_') + '.csv' }).click(); } catch (e) { toast(e.message, true); }
+  } }, '⇩ Download CSV');
+  const cell = (f, v) => {
+    if (v == null || v === '') return el('td', { class: 'muted' }, '—');
+    if (f?.type === 'file') return el('td', {}, [].concat(v).map(fid => el('button', { class: 'ghost', onclick: async () => {
+      const r = await api('/files/' + fid, { raw: true }); el('a', { href: URL.createObjectURL(await r.blob()), download: (r.headers.get('content-disposition') || '').match(/filename="?([^";]+)/)?.[1] || fid }).click(); } }, '⇩ File')));
+    return el('td', {}, Array.isArray(v) ? v.join(', ') : v === true ? 'Yes' : String(v));
+  };
+  async function load(reset) {
+    const q = new URLSearchParams({ limit: 50 }); if (!reset && cursor) q.set('cursor', cursor); if (search.value) q.set('search', search.value);
+    const r = await api(`/forms/${current.id}/submissions?${q}`);
+    cursor = r.next_cursor; more.classList.toggle('hidden', !cursor);
+    const rows = r.items.map(s => el('tr', {}, el('td', { style: 'white-space:nowrap' }, fmt(s.submitted_at)), fields.map(f => cell(f, s.answers[f.id]))));
+    if (reset) table.replaceChildren(el('thead', {}, el('tr', {}, el('th', {}, 'Submitted'), fields.map(f => el('th', { title: f.label }, f.label.length > 40 ? f.label.slice(0, 38) + '…' : f.label)))),
+      el('tbody', {}, rows.length ? rows : el('tr', {}, el('td', { colSpan: fields.length + 1, class: 'muted', style: 'padding:30px;text-align:center' }, search.value ? 'No responses match your search.' : 'No responses yet. Share the link to start collecting.'))));
+    else table.querySelector('tbody').append(...rows);
+  }
+  let t; search.oninput = () => { clearTimeout(t); t = setTimeout(() => load(true), 300); };
+  body.append(el('div', { class: 'card' }, el('div', { class: 'row between', style: 'margin-bottom:12px' }, search, csv), el('div', { class: 'scroll' }, table), el('div', { class: 'row', style: 'margin-top:10px' }, more)));
+  await load(true);
+}
+
+// ---------- summary ----------
+async function summaryView(body) {
+  const s = await api(`/forms/${current.id}/submissions/summary`);
+  const days = Object.keys(s.per_day || {}).length;
+  const bar = (label, count, total) => { const p = total ? Math.round((count / total) * 100) : 0; return el('div', { class: 'bar' }, el('span', { class: 'lab', title: label }, label), el('div', { class: 'track' }, el('div', { class: 'fill', style: `width:${p}%` })), el('span', { class: 'small muted', style: 'text-align:right' }, `${p}%`)); };
+  body.append(
+    el('div', { class: 'kpis' },
+      el('div', { class: 'card kpi' }, el('span', { class: 'small muted' }, 'Responses'), el('b', {}, s.total)),
+      el('div', { class: 'card kpi' }, el('span', { class: 'small muted' }, 'Last response'), el('b', { style: 'font-size:1rem;margin-top:6px' }, s.last_at ? ago(s.last_at) : '—')),
+      el('div', { class: 'card kpi' }, el('span', { class: 'small muted' }, 'Days with responses'), el('b', {}, days))),
+    s.total === 0 ? el('p', { class: 'muted', style: 'margin-top:16px' }, 'No responses yet. Charts appear here as answers come in.') :
+    el('div', { class: 'sumgrid', style: 'margin-top:14px' }, s.fields.map(f => {
+      const c = el('div', { class: 'card' }, el('h3', {}, f.label), el('div', { class: 'small muted', style: 'margin:2px 0 10px' }, `${f.answered} of ${s.total} answered`));
+      if (f.options) f.options.forEach(o => c.append(bar(o.option === true ? 'Checked' : o.option, o.count, s.total)));
+      else if (f.distribution) { c.append(el('div', { class: 'small', style: 'margin-bottom:6px' }, `Average ${f.avg}`)); Object.entries(f.distribution).forEach(([k, n]) => c.append(bar(`${k} ★`, n, f.answered))); }
+      else if (f.avg != null) c.append(el('div', { class: 'kpis' }, ...[['Average', f.avg], ['Lowest', f.min], ['Highest', f.max]].map(([l, v]) => el('div', { class: 'kpi' }, el('span', { class: 'small muted' }, l), el('b', { style: 'font-size:1.15rem' }, Number(v).toLocaleString())))));
+      else if (f.recent_samples) c.append(el('ul', { class: 'small', style: 'margin:0;padding-left:18px' }, f.recent_samples.map(x => el('li', {}, x))));
+      else if (f.earliest) c.append(el('div', { class: 'small' }, `From ${f.earliest} to ${f.latest}`));
+      return c;
+    })));
+}
+
 route();
 </script>
 </body>
