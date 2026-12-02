@@ -26,6 +26,20 @@ const needEmail = () => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) die('--email is required and must be a valid email');
   return email;
 };
+// Prints secrets, then (in an interactive terminal) waits for Enter and wipes the
+// screen and scrollback so the secret can't end up in a later screenshot.
+let pendingSecret = null;
+const showSecret = text => { pendingSecret = text; };
+async function flushSecret() {
+  if (!pendingSecret) return;
+  console.log(pendingSecret);
+  if (!process.stdin.isTTY || !process.stdout.isTTY) return;
+  console.log('\nCopy it into a password manager now. Press Enter to wipe it from the screen.');
+  await new Promise(resolve => { process.stdin.once('data', resolve); process.stdin.resume(); });
+  process.stdin.pause();
+  process.stdout.write('\x1b[2J\x1b[3J\x1b[H');
+  console.log('Cleared. The secret is no longer on screen.');
+}
 const newPassword = () => crypto.randomBytes(12).toString('base64url');
 const newApiKey = () => `fc_${crypto.randomBytes(24).toString('base64url')}`;
 
@@ -62,7 +76,7 @@ const commands = {
         .run(ws.id, 'admin-cli', 'user.add', userId, JSON.stringify({ email, role }), now());
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
-    console.log(`Added ${email} as ${role} in "${ws.name}".
+    showSecret(`Added ${email} as ${role} in "${ws.name}".
 Send these to the tester privately; they are shown only once:
   Sign-in (Claude/ChatGPT connector): ${email} / ${password}
   Dashboard API key:                  ${key}`);
@@ -80,7 +94,7 @@ Send these to the tester privately; they are shown only once:
     db.prepare('INSERT INTO audit_log (workspace_id, actor, action, target, details, at) VALUES (?,?,?,?,?,?)')
       .run(m.workspace_id, 'admin-cli', 'api_key.rotate', m.id, JSON.stringify({ revoked: old }), now());
     db.exec('COMMIT');
-    console.log(`Revoked ${old} old key(s) for ${email}. New dashboard API key (shown once): ${key}`);
+    showSecret(`Revoked ${old} old key(s) for ${email}. New dashboard API key (shown once): ${key}`);
   },
 
   'reset-password'() {
@@ -88,7 +102,7 @@ Send these to the tester privately; they are shown only once:
     const user = db.prepare('SELECT id FROM users WHERE lower(email) = ?').get(email) ?? die(`No user ${email}`);
     const password = newPassword();
     db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(password), user.id);
-    console.log(`New password for ${email} (shown once): ${password}`);
+    showSecret(`New password for ${email} (shown once): ${password}`);
   },
 
   'remove-user'() {
@@ -132,3 +146,4 @@ if (!commands[cmd]) {
   process.exit(cmd ? 1 : 0);
 }
 commands[cmd]();
+await flushSecret();
