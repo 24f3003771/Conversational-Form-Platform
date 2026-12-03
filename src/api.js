@@ -8,6 +8,7 @@ import { resolveBearer, bearerFrom } from './auth.js';
 import { parseForm, applyOperations } from './schema.js';
 import { ApiError } from './errors.js';
 import { TEMPLATES } from './templates.js';
+import { sheetsConfig, sheetStatus, connectSheet, disconnectSheet } from './sheets.js';
 import { currentSchema, formView, enforceAutoClose, rateLimited } from './forms.js';
 import { BASE_URL, DATA_DIR, MAX_PAGE } from './config.js';
 
@@ -188,7 +189,28 @@ api.get('/forms', (req, res) => {
   res.json({ items: rows.map(f => formView(enforceAutoClose(f))) });
 });
 
-api.get('/forms/:id', (req, res) => res.json(formView(loadForm(req), { withSchema: true })));
+api.get('/forms/:id', (req, res) => {
+  const form = loadForm(req);
+  res.json({ ...formView(form, { withSchema: true }), sheet: sheetStatus(form) });
+});
+
+// ---------- Google Sheets sync ----------
+api.get('/integrations/google', (_req, res) => res.json(sheetsConfig()));
+api.get('/forms/:id/sheet', (req, res) => res.json(sheetStatus(loadForm(req))));
+api.put('/forms/:id/sheet', need('editor'), async (req, res, next) => {
+  try {
+    const form = loadForm(req);
+    const status = await connectSheet(form, req.body?.url, { backfill: req.body?.backfill !== false });
+    audit(req.auth, 'sheet.connect', form.id, { spreadsheet: status.spreadsheet_title, tab: status.sheet_tab, backfilled: status.backfilled });
+    res.json(status);
+  } catch (e) { next(e); }
+});
+api.delete('/forms/:id/sheet', need('editor'), (req, res) => {
+  const form = loadForm(req);
+  disconnectSheet(form);
+  audit(req.auth, 'sheet.disconnect', form.id);
+  res.json(sheetStatus(form));
+});
 
 api.patch('/forms/:id', need('editor'), (req, res) => {
   const form = loadForm(req);

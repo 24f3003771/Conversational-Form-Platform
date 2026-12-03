@@ -8,6 +8,7 @@ import { validateAnswers } from './schema.js';
 import { ApiError } from './errors.js';
 import { currentSchema, enforceAutoClose, previewToken, rateLimited } from './forms.js';
 import { idempotent, buildCsv } from './api.js';
+import { enqueueSubmission } from './sheets.js';
 import { DATA_DIR } from './config.js';
 
 const MIME_BY_EXT = {
@@ -71,6 +72,7 @@ pub.post('/forms/:slug/submit', express.json({ limit: '256kb' }), idempotent('su
     db.exec('COMMIT');
   } catch (e) { db.exec('ROLLBACK'); throw e; }
   enforceAutoClose(form);
+  enqueueSubmission(form.id, id); // Google Sheets copy, if this form is linked
   // P1: enqueue creator email / webhooks here (queue + worker).
   res.status(201).json({ ok: true, submission_id: id, confirmation_message: confirmation });
 });

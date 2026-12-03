@@ -9,7 +9,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "mcp": "node mcp/server.js",
-    "smoke": "node scripts/smoke.mjs && node scripts/smoke.mjs --http && node scripts/oauth-smoke.mjs"
+    "smoke": "node scripts/smoke.mjs && node scripts/smoke.mjs --http && node scripts/oauth-smoke.mjs && node scripts/sheets-smoke.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.17.0",

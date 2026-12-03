@@ -441,6 +441,7 @@ function settingsView(body) {
         el('div', {}, el('label', { class: 'lbl', for: 's-after' }, 'After this many responses'), el('input', { id: 's-after', type: 'number', min: 1, placeholder: 'No limit', value: s.close_after ?? '', oninput: e => set('close_after', e.target.value ? +e.target.value : '') })),
         el('div', {}, el('label', { class: 'lbl', for: 's-at' }, 'On this date and time (UTC)'), el('input', { id: 's-at', type: 'datetime-local', value: local, onchange: e => set('close_at', e.target.value ? new Date(e.target.value + 'Z').toISOString() : '') }))),
       el('p', { class: 'small muted', style: 'margin:0' }, 'Leave empty to keep the form open until you close it.')),
+    sheetCard(),
     el('details', { class: 'card' }, el('summary', { style: 'cursor:pointer;font-weight:600' }, 'Advanced: edit as JSON'),
       el('p', { class: 'small muted' }, 'For power users. Saving replaces the whole form definition with this JSON.'), json,
       el('div', { class: 'row', style: 'margin-top:10px' }, el('button', { onclick: async () => {
@@ -448,6 +449,49 @@ function settingsView(body) {
         try { await api('/forms/' + current.id, { method: 'PATCH', body: JSON.stringify({ schema }) }); dirty = false; draft = null; current = null; toast('Saved from JSON.'); viewForm(location.hash.split('/')[1], 'settings'); }
         catch (e) { toast(e.message + (Array.isArray(e.details) ? ': ' + e.details.map(d => `${d.path} ${d.message}`).join('; ') : ''), true); }
       } }, 'Save JSON')))));
+}
+
+// ---------- Google Sheets ----------
+function sheetCard() {
+  const card = el('div', { class: 'card stack' }, el('h2', {}, 'Save responses to Google Sheets'), el('p', { class: 'muted small' }, 'Loading…'));
+  const id = current.id;
+  const refresh = async () => {
+    let st; try { st = await api(`/forms/${id}/sheet`); } catch (e) { card.lastChild.textContent = e.message; return; }
+    const head = el('h2', {}, 'Save responses to Google Sheets');
+    if (!st.configured) return card.replaceChildren(head, el('p', { class: 'muted' }, 'Google Sheets isn\'t set up on this server yet. An admin needs to add a Google service account key once (see "Google Sheets sync" in deploy/DEPLOY.md).'));
+    if (st.connected) {
+      const state = st.last_error
+        ? el('p', { class: 'qerr', role: 'alert' }, `Last attempt failed: ${st.last_error} ${st.pending_rows} row(s) waiting; FormChat keeps retrying automatically.`)
+        : el('p', { class: 'small' }, st.pending_rows ? `${st.pending_rows} row(s) being added…` : `Up to date${st.last_synced_at ? ` · last row added ${ago(st.last_synced_at)}` : ''}.`);
+      return card.replaceChildren(head,
+        el('div', { class: 'share', style: 'margin-top:0' }, el('span', { class: 'small' }, 'Every new response is added to ', el('b', {}, st.spreadsheet_title || 'your sheet'), ` › ${st.sheet_tab}`), el('span', { class: 'spacer' }),
+          el('a', { class: 'btn', href: st.url, target: '_blank', rel: 'noopener' }, 'Open sheet ↗')),
+        state,
+        el('div', { class: 'row' },
+          el('button', { onclick: refresh }, 'Refresh status'),
+          el('button', { class: 'ghost danger', onclick: async () => { if (!confirm('Stop saving new responses to this sheet?\n\nRows already in the sheet stay there.')) return; try { await api(`/forms/${id}/sheet`, { method: 'DELETE' }); toast('Sheet disconnected.'); refresh(); } catch (e) { toast(e.message, true); } } }, 'Disconnect')));
+    }
+    const url = el('input', { id: 'sheet-url', placeholder: 'https://docs.google.com/spreadsheets/d/…', 'aria-label': 'Google Sheet link' });
+    const backfill = el('input', { type: 'checkbox', checked: true });
+    const err = el('p', { class: 'qerr' });
+    const btn = el('button', { class: 'primary', onclick: async () => {
+      err.textContent = ''; btn.disabled = true; btn.textContent = 'Connecting…';
+      try { const r = await api(`/forms/${id}/sheet`, { method: 'PUT', body: JSON.stringify({ url: url.value, backfill: backfill.checked }) }); toast(r.backfilled ? `Connected. Copying ${r.backfilled} existing response(s)…` : 'Connected. New responses will appear in the sheet.'); refresh(); }
+      catch (e) { err.textContent = e.message; btn.disabled = false; btn.textContent = 'Connect sheet'; }
+    } }, 'Connect sheet');
+    card.replaceChildren(head,
+      el('p', { class: 'muted small', style: 'margin:0' }, 'Every response is also added as a row in a Google Sheet, live. FormChat keeps its own copy too.'),
+      el('ol', { class: 'small', style: 'margin:0;padding-left:20px;line-height:1.9' },
+        el('li', {}, 'Create a new, empty Google Sheet (', el('a', { href: 'https://sheets.new', target: '_blank', rel: 'noopener' }, 'sheets.new ↗'), ').'),
+        el('li', {}, 'Click ', el('b', {}, 'Share'), ' and add this email as ', el('b', {}, 'Editor'), ': ', el('code', {}, st.service_account_email), ' ',
+          el('button', { class: 'ghost', onclick: () => navigator.clipboard.writeText(st.service_account_email).then(() => toast('Email copied.')) }, 'Copy')),
+        el('li', {}, 'Paste the sheet\'s link below.')),
+      el('div', { class: 'row', style: 'flex-wrap:nowrap' }, url, btn),
+      el('label', { class: 'row small', style: 'gap:6px;cursor:pointer' }, backfill, 'Also copy responses that already exist'),
+      err);
+  };
+  refresh();
+  return card;
 }
 
 // ---------- responses ----------

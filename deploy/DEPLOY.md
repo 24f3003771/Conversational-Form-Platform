@@ -119,3 +119,40 @@ Dashboard: `https://forms-beta.yourcompany.com/dashboard`, sign in with the API 
 - No real personal or sensitive data until the security and legal review is done.
 - No email alerts: check responses in the dashboard or ask Claude.
 - One server: if it is down, forms are down until it restarts. systemd restarts the app automatically after a crash.
+
+## Google Sheets sync (optional, one-time setup, ~15 minutes)
+
+Lets each form copy every response into a Google Sheet, live. FormChat signs in to Google as a **service account**: a robot Google account that only touches sheets you explicitly share with it.
+
+### 1. Create the robot account (Google Cloud Console)
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com), sign in, and create a project (e.g. `formchat`). It's free; no billing is needed for the Sheets API.
+2. **APIs & Services → Library**, search **Google Sheets API**, and click **Enable**.
+3. **IAM & Admin → Service Accounts → Create service account**. Name it `formchat-sheets`, then click **Done**. It doesn't need any roles.
+4. Open the new service account, go to **Keys → Add key → Create new key → JSON**. A `.json` file downloads.
+5. Note the service account's email (it looks like `formchat-sheets@your-project.iam.gserviceaccount.com`). This is the address people share their sheets with.
+
+The JSON file is a password. Don't commit it, email it or screenshot it.
+
+### 2. Put the key on the server
+
+In the Lightsail browser terminal:
+
+```bash
+sudo nano /etc/formchat-google.json
+```
+
+Open the downloaded `.json` file in Notepad, copy everything, paste it into nano, then save with **Ctrl+O**, **Enter**, **Ctrl+X**. Then rerun setup, which locks down the file and switches the feature on:
+
+```bash
+cd ~/formchat && git pull && sudo bash deploy/setup.sh 13-235-133-128.sslip.io
+```
+
+Look for `==> Enabling Google Sheets sync (formchat-sheets@…)` in the output.
+
+### 3. Link a sheet to a form
+
+- **From Claude:** create a new Google Sheet ([sheets.new](https://sheets.new)), click **Share**, add the robot email as **Editor**, then tell Claude *"Save the responses of my RSVP form to this sheet: <link>"*.
+- **From the dashboard:** open the form, then **Settings → Save responses to Google Sheets**, paste the link and click **Connect sheet**.
+
+Existing responses are copied in, and every new response appears as a row within seconds. FormChat keeps its own copy too. If Google is unreachable, rows wait and are retried automatically. Links and errors are visible in the same Settings card.

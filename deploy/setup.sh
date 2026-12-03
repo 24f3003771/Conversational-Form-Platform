@@ -60,6 +60,17 @@ else
   sed -i "s#^PUBLIC_BASE_URL=.*#PUBLIC_BASE_URL=https://$DOMAIN#" "$ENV"
 fi
 
+GKEY=/etc/formchat-google.json
+if [[ -f "$GKEY" ]]; then
+  if node -e "const j=JSON.parse(require('fs').readFileSync('$GKEY','utf8')); if(!j.client_email||!j.private_key) process.exit(1)" 2>/dev/null; then
+    echo "==> Enabling Google Sheets sync ($(node -p "JSON.parse(require('fs').readFileSync('$GKEY','utf8')).client_email"))"
+    chown root:formchat "$GKEY"; chmod 640 "$GKEY"
+    grep -q '^GOOGLE_SERVICE_ACCOUNT_FILE=' "$ENV" || echo "GOOGLE_SERVICE_ACCOUNT_FILE=$GKEY" >> "$ENV"
+  else
+    echo "    WARNING: $GKEY is not a valid service account key file; Google Sheets sync stays off." >&2
+  fi
+fi
+
 echo "==> Installing systemd service, Caddy site, admin command and daily backup"
 install -m 644 "$APP/deploy/formchat.service" /etc/systemd/system/formchat.service
 sed "s/{DOMAIN}/$DOMAIN/" "$APP/deploy/Caddyfile" > /etc/caddy/Caddyfile

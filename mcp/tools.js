@@ -48,6 +48,7 @@ const server = new McpServer({ name: 'formchat', version: '0.1.0' }, {
     'Workflow: create_form (draft) -> show the user the field summary and preview_url -> update_form for changes -> publish_form only when the user agrees -> share public_url.',
     'For analysis prefer summarize_submissions (server-side aggregates) over paging raw rows; query_submissions returns at most 100 rows per call.',
     'Never call delete_form without the user explicitly confirming in chat.',
+    'To save responses to Google Sheets: ask the user for a new empty Google Sheet shared (Editor) with sheet.service_account_email from get_form, then call connect_sheet.',
   ].join(' '),
 });
 
@@ -135,6 +136,25 @@ server.registerTool('export_submissions', {
   title: 'Export submissions as CSV', description: 'Generate a CSV of all responses and return a download link valid for 15 minutes.',
   inputSchema: { form_id: formId }, annotations: READ,
 }, run(a => call('POST', `/forms/${encodeURIComponent(a.form_id)}/submissions/export-link`)));
+
+server.registerTool('connect_sheet', {
+  title: 'Save responses to Google Sheets',
+  description: 'Link a Google Sheet to a form: every new response is then added to the sheet as a row automatically (existing responses are copied too when backfill is true). '
+    + 'Before calling, the user must (1) create a new, empty Google Sheet and (2) share it as Editor with the FormChat service account email '
+    + '(get_form returns it as sheet.service_account_email). If sharing is missing, this tool returns an error naming the email; relay it to the user.',
+  inputSchema: {
+    form_id: formId,
+    sheet_url: z.string().describe('Link to the Google Sheet (docs.google.com/spreadsheets/d/…). A #gid=… part selects a specific tab.'),
+    backfill: z.boolean().default(true).describe('Also copy responses that already exist'),
+  },
+  annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+}, run(a => call('PUT', `/forms/${encodeURIComponent(a.form_id)}/sheet`, { url: a.sheet_url, backfill: a.backfill ?? true })));
+
+server.registerTool('disconnect_sheet', {
+  title: 'Stop saving to Google Sheets',
+  description: 'Unlink the Google Sheet from a form. New responses stop being copied; rows already in the sheet stay there.',
+  inputSchema: { form_id: formId }, annotations: WRITE,
+}, run(a => call('DELETE', `/forms/${encodeURIComponent(a.form_id)}/sheet`)));
 
 server.registerTool('delete_form', {
   title: 'Archive form',

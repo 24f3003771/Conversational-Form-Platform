@@ -28,7 +28,7 @@ const tool = async (name, args = {}) => {
 };
 
 const { tools } = await client.listTools();
-assert(tools.length === 10, `MCP exposes 10 tools (${tools.map(t => t.name).join(', ')})`);
+assert(tools.length === 12, `MCP exposes 12 tools (${tools.map(t => t.name).join(', ')})`);
 
 const bad = await tool('create_form', { title: 'X', fields: [{ id: 'a', type: 'signature', label: 'Sign' }] });
 assert(bad._isError, 'unknown field type rejected by MCP layer');

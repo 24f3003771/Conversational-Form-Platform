@@ -66,7 +66,7 @@ const mcp = async accessToken => {
   return c;
 };
 let client = await mcp(tok.access_token);
-assert((await client.listTools()).tools.length === 10, 'MCP tools listed with OAuth token');
+assert((await client.listTools()).tools.length === 12, 'MCP tools listed with OAuth token');
 const created = await client.callTool({ name: 'create_form', arguments: { template_id: 'customer_feedback', title: 'OAuth smoke form' } });
 const createdForm = JSON.parse(created.content[0].text);
 assert(!created.isError && createdForm.source === 'ai', 'create_form works via OAuth (source=ai)');
